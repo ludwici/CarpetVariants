@@ -1,3 +1,13 @@
+# Carpet Variants
+
+[Download on CurseForge](https://www.curseforge.com/minecraft/mc-mods/carpet-variants)
+
+Use carpets to decorate floors, walls, and ceilings. Place them on different surfaces to create custom interiors.
+
+![Carpets on walls and ceilings](https://media.forgecdn.net/attachments/887/721/1.png)
+
+## Links and badges
+
 [![curseforge](https://cf.way2muchnoise.eu/full_1035201_downloads.svg)](https://www.curseforge.com/minecraft/mc-mods/carpet-variants)
 [![Modrinth](https://img.shields.io/modrinth/dt/GOhfXKze?label=Modrinth&logo=modrinth)](https://modrinth.com/mod/carpet-variants/)
 ![versions](https://cf.way2muchnoise.eu/versions/1035201.svg)
