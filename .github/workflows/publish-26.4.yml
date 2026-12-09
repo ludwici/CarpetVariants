@@ -1,0 +1,80 @@
+name: Publish Carpet Variants 26.4
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Validate without uploading (dry run)'
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: carpetvariants-26.4-publish
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate ${{ matrix.loader }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        loader: [fabric, neoforge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '26.4'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Regenerate NeoForge resources and loot tables
+        if: matrix.loader == 'neoforge'
+        working-directory: neoforge
+        run: bash ./gradlew runData --no-daemon --stacktrace
+      - name: Build and validate publishing configuration
+        working-directory: ${{ matrix.loader }}
+        env:
+          CURSEFORGE_TOKEN: dry-run-only
+          MODRINTH_TOKEN: dry-run-only
+        run: bash ./gradlew build publishMods -PpublishDryRun=true --no-daemon --stacktrace
+  publish:
+    needs: validate
+    if: ${{ !inputs.dry_run }}
+    name: Publish ${{ matrix.loader }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        loader: [fabric, neoforge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '26.4'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Regenerate NeoForge resources and loot tables
+        if: matrix.loader == 'neoforge'
+        working-directory: neoforge
+        run: bash ./gradlew runData --no-daemon --stacktrace
+      - name: Check publishing tokens
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          test -n "$CURSEFORGE_TOKEN" || { echo "CURSEFORGE_TOKEN is not configured"; exit 1; }
+          test -n "$MODRINTH_TOKEN" || { echo "MODRINTH_TOKEN is not configured"; exit 1; }
+      - name: Publish to CurseForge and Modrinth
+        working-directory: ${{ matrix.loader }}
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: bash ./gradlew publishMods -PpublishDryRun=false --no-daemon --stacktrace
