@@ -2,7 +2,7 @@ plugins {
     id 'java-library'
     id 'maven-publish'
     id 'me.modmuss50.mod-publish-plugin' version '2.2.1'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'net.neoforged.moddev' version '2.0.150'
     id 'idea'
 }
 
@@ -74,7 +74,7 @@ configurations {
 
 dependencies {
     compileOnly group: 'org.spongepowered', name: 'mixin', version: '0.8.5'
-    implementation "curse.maven:carpets-core-1140721:${carpetscore_file_id}"
+    implementation files(providers.gradleProperty("carpetscore_jar").orElse("../../CarpetsCore/neoforge/build/libs/carpetscore-neo-${minecraft_version}-${carpetscore_version}.jar"))
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {

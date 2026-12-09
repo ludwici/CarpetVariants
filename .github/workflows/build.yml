@@ -1,7 +1,7 @@
 name: Build
 on:
   push:
-    branches: ['26.3']
+    branches: ['26.4']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -9,7 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    name: ${{ matrix.loader }} (26.3)
+    name: ${{ matrix.loader }} (26.4)
     strategy:
       fail-fast: false
       matrix:
@@ -18,32 +18,47 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: variants
+      - uses: actions/checkout@v4
+        with:
+          repository: ludwici/CarpetsCore
+          ref: baf8f250f09b83dab0becc8e1adb499d7160dbf4
+          path: core
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Build unpublished Carpets Core
+        working-directory: core/${{ matrix.loader }}
+        run: bash ./gradlew build --no-daemon --stacktrace
+      - name: Select matching Core JAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t jars < <(find "core/${{ matrix.loader }}/build/libs" -maxdepth 1 -name 'carpetscore-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' ! -name '*-javadoc.jar')
+          test "${#jars[@]}" -eq 1
+          echo "ORG_GRADLE_PROJECT_carpetscore_jar=$(realpath "${jars[0]}")" >> "$GITHUB_ENV"
       - name: Regenerate NeoForge resources and loot tables
         if: matrix.loader == 'neoforge'
         working-directory: variants/neoforge
-        run: bash ./gradlew runData --no-daemon
+        run: bash ./gradlew runData --no-daemon --stacktrace
       - name: Build Carpet Variants
         working-directory: variants/${{ matrix.loader }}
-        run: bash ./gradlew build --no-daemon
-      - name: Validate CurseForge and Modrinth publication (dry run)
-        working-directory: variants/${{ matrix.loader }}
-        env:
-          CURSEFORGE_TOKEN: dry-run-only
-          MODRINTH_TOKEN: dry-run-only
-        run: bash ./gradlew publishMods -PpublishDryRun=true --no-daemon --stacktrace
-      - name: Upload distributable JAR
+        run: bash ./gradlew build --no-daemon --stacktrace
+      - name: Package matching JARs for testing
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p test-mods
+          cp "$ORG_GRADLE_PROJECT_carpetscore_jar" test-mods/
+          mapfile -t jars < <(find "variants/${{ matrix.loader }}/build/libs" -maxdepth 1 -name 'carpetvariants-*.jar' ! -name '*-sources.jar' ! -name '*-dev.jar' ! -name '*-javadoc.jar')
+          test "${#jars[@]}" -eq 1
+          cp "${jars[0]}" test-mods/
+      - name: Upload paired test JARs
         uses: actions/upload-artifact@v4
         with:
-          name: carpetvariants-${{ matrix.loader }}-26.3
-          path: |
-            variants/${{ matrix.loader }}/build/libs/*.jar
-            !variants/${{ matrix.loader }}/build/libs/*-sources.jar
-            !variants/${{ matrix.loader }}/build/libs/*-dev.jar
-            !variants/${{ matrix.loader }}/build/libs/*-javadoc.jar
+          name: carpets-test-${{ matrix.loader }}-26.4
+          path: test-mods/*.jar
           if-no-files-found: error
           retention-days: 30
