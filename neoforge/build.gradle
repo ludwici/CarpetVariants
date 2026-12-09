@@ -74,7 +74,7 @@ configurations {
 
 dependencies {
     compileOnly group: 'org.spongepowered', name: 'mixin', version: '0.8.5'
-    implementation files(providers.gradleProperty("carpetscore_jar").orElse("../../CarpetsCore/neoforge/build/libs/carpetscore-neo-${minecraft_version}-${carpetscore_version}.jar"))
+    implementation "curse.maven:carpets-core-1140721:${carpetscore_file_id}"
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
